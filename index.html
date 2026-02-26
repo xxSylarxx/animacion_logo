@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logo Water Fill</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+  }
+  .wrap { cursor: pointer; user-select: none; }
+  .hint {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #bbb;
+    opacity: 0;
+    animation: fadeHint 1s ease 3.5s forwards;
+  }
+  @keyframes fadeHint { to { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="wrap">
+  <svg id="mainSvg" width="183" height="225" viewBox="0 0 61 75" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Máscara del agua: rect + ola, todo dentro del shape del logo via mask -->
+      <mask id="waterMask">
+        <rect id="waterMaskRect" x="-5" y="80" width="72" height="85" fill="white"/>
+        <path id="waveMaskPath" fill="white"/>
+      </mask>
+    </defs>
+
+    <!-- Logo base gris (siempre visible) -->
+    <path
+      fill="#d1d1d8"
+      d="M61 21.4326V29.9688C60.9999 31.0278 60.1441 31.8857 59.0889 31.8857C58.0338 31.8855 57.1788 31.0276 57.1787 29.9688V23.4307L30.4971 4.68555L3.82324 23.4277V51.5674L30.4971 70.3125L57.1768 51.5674V45.0312C57.1769 43.9723 58.0318 43.1144 59.0869 43.1143C60.1422 43.1143 60.9979 43.9722 60.998 45.0312V53.5654L30.4941 74.9971L0 53.5674V21.4326L30.4971 0L61 21.4326ZM52.8281 25.7383V49.2598L30.4951 64.9541L29.4268 64.2041L8.16797 49.2598V25.7383L30.4961 10.0439L52.8281 25.7383ZM32.4072 43.5215V58.9277L49.0068 47.2617V31.8584L32.4072 43.5215ZM11.9912 47.2617L28.584 58.9258V43.5215L11.9912 31.8584V47.2617ZM26.6836 37.499L30.4971 40.1807L34.3115 37.499L30.4971 34.8154L26.6836 37.499ZM12.3926 27.4551L23.3525 35.1582L30.4971 30.1299L37.6455 35.1562L48.6064 27.4531L30.499 14.7285L12.3926 27.4551Z"
+    />
+
+    <!-- Logo coloreado: mismo path pero revelado por la máscara del agua -->
+    <path
+      fill="#6058ff"
+      mask="url(#waterMask)"
+      d="M61 21.4326V29.9688C60.9999 31.0278 60.1441 31.8857 59.0889 31.8857C58.0338 31.8855 57.1788 31.0276 57.1787 29.9688V23.4307L30.4971 4.68555L3.82324 23.4277V51.5674L30.4971 70.3125L57.1768 51.5674V45.0312C57.1769 43.9723 58.0318 43.1144 59.0869 43.1143C60.1422 43.1143 60.9979 43.9722 60.998 45.0312V53.5654L30.4941 74.9971L0 53.5674V21.4326L30.4971 0L61 21.4326ZM52.8281 25.7383V49.2598L30.4951 64.9541L29.4268 64.2041L8.16797 49.2598V25.7383L30.4961 10.0439L52.8281 25.7383ZM32.4072 43.5215V58.9277L49.0068 47.2617V31.8584L32.4072 43.5215ZM11.9912 47.2617L28.584 58.9258V43.5215L11.9912 31.8584V47.2617ZM26.6836 37.499L30.4971 40.1807L34.3115 37.499L30.4971 34.8154L26.6836 37.499ZM12.3926 27.4551L23.3525 35.1582L30.4971 30.1299L37.6455 35.1562L48.6064 27.4531L30.499 14.7285L12.3926 27.4551Z"
+    />
+  </svg>
+</div>
+
+<!-- <p class="hint">click para repetir</p> -->
+
+<script>
+  const DURATION  = 2600;  // ms total del llenado
+  const DELAY     = 300;   // ms antes de empezar
+  const SVG_H     = 75;    // viewBox height
+  const WAVE_AMP  = 2.0;   // amplitud de la ola en SVG units
+  const EXTRA     = 10;    // margen extra fuera del viewBox
+
+  let startTime = null;
+  let raf = null;
+
+  function easeInOut(t) {
+    // Suave pero con un poco de bounce al final
+    return t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+  }
+
+  // Genera path de la ola: línea sinusoidal + relleno hacia abajo
+  function buildWavePath(levelY, phase) {
+    const steps = 100;
+    const xStart = -5;
+    const xEnd = 66;
+    const pts = [];
+
+    for (let i = 0; i <= steps; i++) {
+      const x = xStart + (i / steps) * (xEnd - xStart);
+      const y = levelY
+        + Math.sin(x * 0.28 + phase) * WAVE_AMP
+        + Math.sin(x * 0.17 + phase * 1.4) * (WAVE_AMP * 0.55)
+        + Math.sin(x * 0.45 + phase * 0.7) * (WAVE_AMP * 0.3);
+      if (i === 0) pts.push(`M ${x.toFixed(3)} ${y.toFixed(3)}`);
+      else         pts.push(`L ${x.toFixed(3)} ${y.toFixed(3)}`);
+    }
+    // Cerrar el path hacia abajo
+    pts.push(`L ${xEnd} ${SVG_H + EXTRA}`);
+    pts.push(`L ${xStart} ${SVG_H + EXTRA}`);
+    pts.push('Z');
+    return pts.join(' ');
+  }
+
+  function animate(ts) {
+    if (!startTime) startTime = ts;
+    const elapsed = ts - startTime;
+    const rawT = (elapsed - DELAY) / DURATION;
+    const clampedT = Math.max(0, Math.min(rawT, 1));
+    const t = easeInOut(clampedT);
+
+    // nivel del agua: va de SVG_H (fondo) hasta 0 (tope)
+    const levelY = SVG_H * (1 - t);
+
+    // velocidad de la ola: más agitada al inicio, se calma al llegar al tope
+    const waveSpeed = 0.005 * (0.3 + (1 - t) * 0.7);
+    const phase = elapsed * waveSpeed * 1000 * 0.001 * 5;
+
+    const wPath = buildWavePath(levelY, phase);
+
+    // El rect del agua empieza más abajo que la ola para cubrir el relleno
+    document.getElementById('waterMaskRect').setAttribute('y', levelY + WAVE_AMP * 3);
+    document.getElementById('waveMaskPath').setAttribute('d', wPath);
+
+    if (clampedT < 1) {
+      raf = requestAnimationFrame(animate);
+    } else {
+      // Llenado completo: quitar ola, rect cubre todo
+      document.getElementById('waterMaskRect').setAttribute('y', -5);
+      document.getElementById('waveMaskPath').setAttribute('d', '');
+    }
+  }
+
+  function start() {
+    if (raf) cancelAnimationFrame(raf);
+    startTime = null;
+    document.getElementById('waterMaskRect').setAttribute('y', SVG_H + EXTRA + 5);
+    document.getElementById('waveMaskPath').setAttribute('d', '');
+    raf = requestAnimationFrame(animate);
+  }
+
+  start();
+  document.getElementById('wrap').addEventListener('click', start);
+</script>
+</body>
+</html>
